@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Moon Dial - Orrery</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #050a14;
+            --bg-primary: #0a1225;
+            --bg-secondary: #101a30;
+            --bg-tertiary: #182040;
+            --gold-bright: #ffd666;
+            --gold: #d4a84b;
+            --gold-mid: #b8923f;
+            --gold-dark: #8a6d2f;
+            --gold-glow: rgba(212, 168, 75, 0.5);
+            --copper: #b87333;
+            --copper-dark: #8b4513;
+            --bronze: #cd7f32;
+            --text-bright: #ffffff;
+            --text-primary: #f0e8d8;
+            --text-secondary: #c0b8a8;
+            --text-dim: #807868;
+            --void-red: #e05050;
+            --void-glow: rgba(224, 80, 80, 0.4);
+            --moon-light: #fffff0;
+            --moon-shadow: #1a1a2e;
+        }
+
+        body.day-mode {
+            --bg-deep: #d8cbb8;
+            --bg-primary: #e8dcc8;
+            --bg-secondary: #ddd0bc;
+            --bg-tertiary: #d0c4b0;
+            --gold-bright: #b8860b;
+            --gold: #996515;
+            --gold-mid: #7a5012;
+            --gold-dark: #5a3a0a;
+            --text-bright: #1a1510;
+            --text-primary: #2a2520;
+            --text-secondary: #4a4540;
+            --text-dim: #7a7570;
+            --moon-light: #f5f5dc;
+            --moon-shadow: #3a3a4e;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; overflow-x: hidden; }
+
+        body {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        /* Woodgrain rays background */
+        .rays-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .rays-svg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 300vmax;
+            height: 300vmax;
+            transform: translate(-50%, -50%);
+            opacity: 0.25;
+        }
+
+        .content-wrapper {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .theme-toggle {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 200;
+            background: var(--bg-secondary);
+            border: 2px solid var(--gold);
+            border-radius: 25px;
+            padding: 6px 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .theme-toggle-icon { font-size: 1.2rem; }
+        .theme-toggle-label {
+            font-family: 'Cinzel', serif;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            color: var(--gold);
+            text-transform: uppercase;
+        }
+
+        /* Void Banner */
+        .void-banner {
+            background: linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+            border-bottom: 2px solid var(--gold-dark);
+            padding: 0.8rem 1rem;
+            text-align: center;
+        }
+
+        .void-banner.active {
+            background: linear-gradient(180deg, #2a1010 0%, #180808 100%);
+            border-bottom: 3px solid var(--void-red);
+            animation: voidPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes voidPulse {
+            0%, 100% { box-shadow: inset 0 0 15px var(--void-glow); }
+            50% { box-shadow: inset 0 0 30px var(--void-glow); }
+        }
+
+        .void-label {
+            font-family: 'Cinzel', serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+
+        .void-banner.active .void-label { color: var(--void-red); font-weight: 700; }
+
+        .void-time {
+            font-family: 'Cinzel', serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--gold-bright);
+            margin-top: 0.2rem;
+        }
+
+        .void-banner.active .void-time { color: var(--text-bright); }
+
+        /* Main Orrery Section */
+        .orrery-section {
+            flex: 0 0 auto;
+            padding: 1rem 0.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Lunar Month Header */
+        .lunar-month-header {
+            text-align: center;
+            margin-bottom: 0.8rem;
+        }
+
+        .lunar-month-name {
+            font-family: 'Cinzel', serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--gold-bright);
+            text-shadow: 0 0 20px var(--gold-glow);
+        }
+
+        .lunar-month-sub {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 0.2rem;
+        }
+
+        /* Three Day Carousel */
+        .three-day-carousel {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            perspective: 1000px;
+        }
+
+        .day-card {
+            background: linear-gradient(145deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+            border: 2px solid var(--gold-dark);
+            border-radius: 15px;
+            padding: 0.6rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .day-card.yesterday {
+            transform: scale(0.85) rotateY(15deg);
+            opacity: 0.6;
+            border-color: var(--gold-dark);
+        }
+
+        .day-card.today {
+            transform: scale(1);
+            border: 3px solid var(--gold);
+            box-shadow: 0 0 30px var(--gold-glow), inset 0 0 20px rgba(212, 168, 75, 0.1);
+            z-index: 10;
+        }
+
+        .day-card.tomorrow {
+            transform: scale(0.85) rotateY(-15deg);
+            opacity: 0.6;
+            border-color: var(--gold-dark);
+        }
+
+        .day-label {
+            font-family: 'Cinzel', serif;
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 0.3rem;
+        }
+
+        .day-card.today .day-label {
+            color: var(--gold-bright);
+            font-size: 0.7rem;
+        }
+
+        .day-date {
+            font-family: 'Cinzel', serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .day-card.today .day-date {
+            font-size: 1rem;
+            color: var(--gold-bright);
+        }
+
+        /* Stylized Moon Visual */
+        .moon-visual {
+            width: 70px;
+            height: 70px;
+            margin: 0.5rem auto;
+            position: relative;
+        }
+
+        .day-card.today .moon-visual {
+            width: 90px;
+            height: 90px;
+        }
+
+        .moon-visual svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 0 10px rgba(255, 255, 240, 0.3));
+        }
+
+        .day-card.today .moon-visual svg {
+            filter: drop-shadow(0 0 20px rgba(255, 255, 240, 0.5));
+        }
+
+        .phase-name {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-top: 0.3rem;
+        }
+
+        .day-card.today .phase-name {
+            font-size: 0.85rem;
+            color: var(--gold-bright);
+        }
+
+        .illumination {
+            font-family: 'Cinzel', serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--gold);
+        }
+
+        .day-card.today .illumination {
+            font-size: 1.3rem;
+            color: var(--gold-bright);
+        }
+
+        .moon-age {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+        }
+
+        .zodiac-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            margin-top: 0.4rem;
+            padding: 0.2rem 0.5rem;
+            background: var(--bg-deep);
+            border-radius: 10px;
+            border: 1px solid var(--gold-dark);
+        }
+
+        .zodiac-badge .symbol {
+            font-size: 1rem;
+            color: var(--gold);
+        }
+
+        .zodiac-badge .name {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        .day-card.today .zodiac-badge {
+            border-color: var(--gold);
+        }
+
+        .day-card.today .zodiac-badge .symbol {
+            color: var(--gold-bright);
+        }
+
+        .voc-warning {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 18px;
+            height: 18px;
+            background: var(--void-red);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: white;
+            font-weight: bold;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        /* Zodiac Wheel */
+        .zodiac-wheel-container {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            margin: 0 auto;
+        }
+
+        .zodiac-wheel-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Gear teeth decorations */
+        .gear-ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid var(--gold-dark);
+        }
+
+        .gear-ring.outer {
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+        }
+
+        .gear-ring.inner {
+            width: 70%;
+            height: 70%;
+            top: 15%;
+            left: 15%;
+            border-style: dashed;
+        }
+
+        /* Moon Details Panel */
+        .moon-details {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            padding: 0.6rem 1rem;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--gold-dark);
+            border-bottom: 1px solid var(--gold-dark);
+            flex-wrap: wrap;
+        }
+
+        .detail-item {
+            text-align: center;
+        }
+
+        .detail-label {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .detail-value {
+            font-family: 'Cinzel', serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--gold);
+        }
+
+        /* Planets Row */
+        .planets-row {
+            padding: 0.5rem 1rem;
+            background: var(--bg-primary);
+            border-bottom: 1px solid var(--gold-dark);
+        }
+
+        .planets-header {
+            font-family: 'Cinzel', serif;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--gold);
+            text-align: center;
+            margin-bottom: 0.3rem;
+        }
+
+        .planets-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.2rem 0.6rem;
+            font-size: 0.85rem;
+        }
+
+        .planet-item {
+            display: flex;
+            align-items: center;
+            gap: 0.2rem;
+        }
+
+        .planet-symbol { font-size: 1rem; color: var(--text-secondary); }
+        .planet-sign { color: var(--gold); font-weight: 600; }
+        .planet-retrograde { color: var(--void-red); font-size: 0.7rem; }
+
+        /* Events Section */
+        .events-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-primary);
+            min-height: 120px;
+        }
+
+        .events-header {
+            padding: 0.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: 'Cinzel', serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--gold);
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--gold-dark);
+        }
+
+        .events-count { font-size: 0.75rem; color: var(--text-dim); }
+
+        .events-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0.3rem 0.5rem;
+        }
+
+        .event-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem;
+            border-bottom: 1px solid var(--bg-tertiary);
+        }
+
+        .event-item:last-child { border-bottom: none; }
+        .event-glyph { font-size: 1.3rem; width: 30px; text-align: center; }
+        .event-info { flex: 1; }
+        .event-name { font-size: 0.9rem; font-weight: 600; color: var(--text-bright); }
+        .event-date { font-size: 0.75rem; color: var(--text-secondary); }
+
+        .event-countdown {
+            font-family: 'Cinzel', serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--gold);
+        }
+
+        .event-item.active {
+            background: rgba(212, 168, 75, 0.1);
+            border-left: 3px solid var(--gold-bright);
+        }
+
+        .event-item.active .event-countdown { color: var(--gold-bright); }
+
+        .event-item.caution {
+            background: rgba(224, 80, 80, 0.08);
+            border-left: 3px solid var(--void-red);
+        }
+
+        .event-item.caution .event-name { color: var(--void-red); }
+
+        @media (max-width: 380px) {
+            .day-card { padding: 0.4rem; }
+            .moon-visual { width: 55px; height: 55px; }
+            .day-card.today .moon-visual { width: 75px; height: 75px; }
+            .zodiac-wheel-container { width: 240px; height: 240px; }
+        }
+
+        @media (max-height: 700px) {
+            .zodiac-wheel-container { width: 220px; height: 220px; }
+            .three-day-carousel { margin-bottom: 0.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Woodgrain rays -->
+    <div class="rays-container">
+        <svg class="rays-svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
+            <defs>
+                <linearGradient id="rayGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#d4a84b" stop-opacity="0"/>
+                    <stop offset="15%" stop-color="#d4a84b" stop-opacity="0.4"/>
+                    <stop offset="100%" stop-color="#d4a84b" stop-opacity="0"/>
+                </linearGradient>
+            </defs>
+            <g id="rays" stroke="url(#rayGrad)" fill="none"></g>
+        </svg>
+    </div>
+
+    <div class="content-wrapper">
+        <div class="theme-toggle" id="theme-toggle">
+            <span class="theme-toggle-icon" id="theme-icon">☀️</span>
+            <span class="theme-toggle-label" id="theme-label">Day</span>
+        </div>
+
+        <div class="void-banner" id="void-banner">
+            <div class="void-label" id="void-label">Next Void of Course</div>
+            <div class="void-time" id="void-time">Loading...</div>
+        </div>
+
+        <section class="orrery-section">
+            <div class="lunar-month-header">
+                <div class="lunar-month-name" id="lunar-month-name">🐺 Wolf Moon</div>
+                <div class="lunar-month-sub" id="lunar-month-sub">January 2025</div>
+            </div>
+
+            <!-- Three Day Carousel -->
+            <div class="three-day-carousel" id="three-day-carousel">
+                <!-- Generated by JS -->
+            </div>
+
+            <!-- Zodiac Wheel -->
+            <div class="zodiac-wheel-container">
+                <svg class="zodiac-wheel-svg" viewBox="0 0 300 300" id="zodiac-wheel">
+                    <defs>
+                        <filter id="glow">
+                            <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                            <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                        </filter>
+                        <filter id="strongGlow">
+                            <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                            <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                        </filter>
+                    </defs>
+
+                    <!-- Outer gear ring -->
+                    <circle cx="150" cy="150" r="145" fill="none" stroke="var(--gold-dark)" stroke-width="2"/>
+                    <circle cx="150" cy="150" r="140" fill="var(--bg-primary)" stroke="var(--gold)" stroke-width="2"/>
+
+                    <!-- Gear teeth -->
+                    <g id="gear-teeth"></g>
+
+                    <!-- Zodiac ring -->
+                    <circle cx="150" cy="150" r="125" fill="none" stroke="var(--gold-mid)" stroke-width="1"/>
+                    <g id="zodiac-ring"></g>
+                    <circle cx="150" cy="150" r="100" fill="none" stroke="var(--gold-dark)" stroke-width="1" stroke-dasharray="4,4"/>
+
+                    <!-- Inner decorative ring -->
+                    <circle cx="150" cy="150" r="85" fill="none" stroke="var(--copper)" stroke-width="1.5" stroke-dasharray="8,4"/>
+                    <circle cx="150" cy="150" r="70" fill="var(--bg-secondary)" stroke="var(--gold)" stroke-width="2"/>
+
+                    <!-- Center moon -->
+                    <g id="center-moon"></g>
+
+                    <!-- Moon position indicator -->
+                    <g id="moon-pointer"></g>
+                </svg>
+            </div>
+        </section>
+
+        <div class="moon-details" id="moon-details">
+            <!-- Generated by JS -->
+        </div>
+
+        <div class="planets-row">
+            <div class="planets-header">Planetary Positions</div>
+            <div class="planets-grid" id="planets-grid"></div>
+        </div>
+
+        <section class="events-section">
+            <div class="events-header">
+                <span>Celestial Events</span>
+                <span class="events-count" id="events-count">0 events</span>
+            </div>
+            <div class="events-list" id="events-list"></div>
+        </section>
+    </div>
+
+    <script>
+        // Generate woodgrain rays
+        function generateRays() {
+            const raysGroup = document.getElementById('rays');
+            let raysHTML = '';
+            const cx = 500, cy = 500;
+
+            for (let i = 0; i < 180; i++) {
+                const angle = (i * 2 + Math.random() * 1.5) * Math.PI / 180;
+                const length = 480 + Math.random() * 20;
+                const thickness = 0.8 + Math.random() * 2.5;
+                const ex = cx + Math.cos(angle) * length;
+                const ey = cy + Math.sin(angle) * length;
+                const curve = (Math.random() - 0.5) * 40;
+                const midAngle = angle + Math.PI / 2;
+                const cpx = cx + Math.cos(angle) * length * 0.5 + Math.cos(midAngle) * curve;
+                const cpy = cy + Math.sin(angle) * length * 0.5 + Math.sin(midAngle) * curve;
+                raysHTML += `<path d="M ${cx} ${cy} Q ${cpx} ${cpy} ${ex} ${ey}" stroke-width="${thickness}" opacity="${0.4 + Math.random() * 0.5}"/>`;
+            }
+            raysGroup.innerHTML = raysHTML;
+        }
+
+        let isDayMode = false;
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            isDayMode = !isDayMode;
+            document.body.classList.toggle('day-mode', isDayMode);
+            document.getElementById('theme-icon').textContent = isDayMode ? '🌙' : '☀️';
+            document.getElementById('theme-label').textContent = isDayMode ? 'Night' : 'Day';
+        });
+
+        const zodiacSigns = [
+            { name: 'Aries', symbol: '♈', abbr: 'Ari' },
+            { name: 'Taurus', symbol: '♉', abbr: 'Tau' },
+            { name: 'Gemini', symbol: '♊', abbr: 'Gem' },
+            { name: 'Cancer', symbol: '♋', abbr: 'Can' },
+            { name: 'Leo', symbol: '♌', abbr: 'Leo' },
+            { name: 'Virgo', symbol: '♍', abbr: 'Vir' },
+            { name: 'Libra', symbol: '♎', abbr: 'Lib' },
+            { name: 'Scorpio', symbol: '♏', abbr: 'Sco' },
+            { name: 'Sagittarius', symbol: '♐', abbr: 'Sag' },
+            { name: 'Capricorn', symbol: '♑', abbr: 'Cap' },
+            { name: 'Aquarius', symbol: '♒', abbr: 'Aqu' },
+            { name: 'Pisces', symbol: '♓', abbr: 'Pis' }
+        ];
+
+        const namedMoons = [
+            { month: 0, name: 'Wolf Moon', emoji: '🐺' },
+            { month: 1, name: 'Snow Moon', emoji: '❄️' },
+            { month: 2, name: 'Worm Moon', emoji: '🪱' },
+            { month: 3, name: 'Pink Moon', emoji: '🌸' },
+            { month: 4, name: 'Flower Moon', emoji: '🌺' },
+            { month: 5, name: 'Strawberry Moon', emoji: '🍓' },
+            { month: 6, name: 'Buck Moon', emoji: '🦌' },
+            { month: 7, name: 'Sturgeon Moon', emoji: '🐟' },
+            { month: 8, name: 'Harvest Moon', emoji: '🌾' },
+            { month: 9, name: "Hunter's Moon", emoji: '🏹' },
+            { month: 10, name: 'Beaver Moon', emoji: '🦫' },
+            { month: 11, name: 'Cold Moon', emoji: '🥶' }
+        ];
+
+        const planetaryPositions = [
+            { symbol: '☉', name: 'Sun', abbr: 'Cap' },
+            { symbol: '☿', name: 'Mercury', abbr: 'Sag' },
+            { symbol: '♀', name: 'Venus', abbr: 'Pis' },
+            { symbol: '♂', name: 'Mars', abbr: 'Can', retrograde: true },
+            { symbol: '♃', name: 'Jupiter', abbr: 'Gem' },
+            { symbol: '♄', name: 'Saturn', abbr: 'Pis' },
+            { symbol: '♅', name: 'Uranus', abbr: 'Tau', retrograde: true },
+            { symbol: '♆', name: 'Neptune', abbr: 'Pis' },
+            { symbol: '♇', name: 'Pluto', abbr: 'Aqu' }
+        ];
+
+        // VOC data for 2025 (simplified - key January dates)
+        const voidPeriods2025 = [
+            [0, 1, 6, 1, 0, 1, 10, 50], [0, 3, 4, 12, 0, 3, 15, 21], [0, 5, 14, 29, 0, 5, 19, 1],
+            [0, 7, 21, 15, 0, 7, 22, 12], [0, 9, 22, 49, 0, 10, 1, 7], [0, 11, 0, 3, 0, 11, 4, 24],
+            [0, 14, 4, 45, 0, 14, 9, 12], [0, 16, 4, 9, 0, 16, 16, 46], [0, 18, 2, 0, 0, 18, 3, 33],
+            [0, 21, 4, 33, 0, 21, 16, 20], [0, 23, 0, 3, 0, 23, 4, 29], [0, 26, 9, 39, 0, 26, 13, 43],
+            [0, 28, 15, 48, 0, 28, 19, 32], [0, 30, 11, 28, 0, 30, 22, 53],
+            // Continue for full year...
+            [1, 1, 14, 0, 1, 2, 0, 30], [1, 3, 23, 15, 1, 4, 1, 45], [1, 5, 22, 30, 1, 6, 3, 12],
+        ];
+
+        const celestialEvents = [
+            { type: 'meteor', name: 'Quadrantids', glyph: '☄️', start: new Date(2025, 0, 1), end: new Date(2025, 0, 12), peak: new Date(2025, 0, 4) },
+            { type: 'quarter', name: 'First Quarter', glyph: '🌓', date: new Date(2025, 0, 6, 23, 56) },
+            { type: 'full-moon', name: 'Full Wolf Moon', glyph: '🌕', date: new Date(2025, 0, 13, 17, 27) },
+            { type: 'quarter', name: 'Last Quarter', glyph: '🌗', date: new Date(2025, 0, 21, 15, 31) },
+            { type: 'new-moon', name: 'New Moon', glyph: '🌑', date: new Date(2025, 0, 29, 7, 36) },
+            { type: 'full-moon', name: 'Full Snow Moon', glyph: '🌕', date: new Date(2025, 1, 12, 8, 53) },
+            { type: 'eclipse', name: 'Total Lunar Eclipse', glyph: '🌘', date: new Date(2025, 2, 14, 1, 55) },
+            { type: 'retrograde', name: 'Mercury Retrograde', glyph: '☿', caution: true, date: new Date(2025, 2, 15), end: new Date(2025, 3, 7) },
+            { type: 'solstice', name: 'Vernal Equinox', glyph: '🌸', date: new Date(2025, 2, 20, 4, 1) },
+            { type: 'meteor', name: 'Lyrids', glyph: '☄️', start: new Date(2025, 3, 16), end: new Date(2025, 3, 25), peak: new Date(2025, 3, 22) },
+            { type: 'meteor', name: 'Perseids', glyph: '☄️', start: new Date(2025, 6, 17), end: new Date(2025, 7, 24), peak: new Date(2025, 7, 12) },
+            { type: 'solstice', name: 'Summer Solstice', glyph: '☀️', date: new Date(2025, 5, 20, 22, 42) },
+            { type: 'solstice', name: 'Winter Solstice', glyph: '❄️', date: new Date(2025, 11, 21, 10, 3) },
+        ];
+
+        function getNow() { return new Date(); }
+
+        function getMoonPhaseForDate(date) {
+            const synodicMonth = 29.530588853;
+            const knownNewMoon = new Date(2024, 11, 30, 17, 27);
+            const daysSinceNew = (date - knownNewMoon) / (1000 * 60 * 60 * 24);
+            let phase = ((daysSinceNew % synodicMonth) + synodicMonth) % synodicMonth;
+
+            let phaseName, isWaxing;
+            if (phase < 1.85) { phaseName = 'New Moon'; isWaxing = true; }
+            else if (phase < 7.38) { phaseName = 'Waxing Crescent'; isWaxing = true; }
+            else if (phase < 9.23) { phaseName = 'First Quarter'; isWaxing = true; }
+            else if (phase < 14.77) { phaseName = 'Waxing Gibbous'; isWaxing = true; }
+            else if (phase < 16.61) { phaseName = 'Full Moon'; isWaxing = false; }
+            else if (phase < 22.15) { phaseName = 'Waning Gibbous'; isWaxing = false; }
+            else if (phase < 24) { phaseName = 'Last Quarter'; isWaxing = false; }
+            else { phaseName = 'Waning Crescent'; isWaxing = false; }
+
+            const illumination = phase < 14.77
+                ? Math.round((phase / 14.77) * 100)
+                : Math.round((1 - (phase - 14.77) / 14.77) * 100);
+
+            return { phaseName, phase, isWaxing, illumination, age: phase };
+        }
+
+        function getMoonSignForDate(date) {
+            const lunarMonth = 27.321661;
+            const knownVirgoDate = new Date(2025, 0, 9, 0, 0); // Moon in Virgo on Jan 9
+            const daysSince = (date - knownVirgoDate) / (1000 * 60 * 60 * 24);
+            const signProgress = daysSince / (lunarMonth / 12);
+            const signIndex = (5 + Math.floor(signProgress) + 12) % 12; // 5 = Virgo
+            return zodiacSigns[signIndex];
+        }
+
+        function hasVOCOnDate(date) {
+            const year = date.getFullYear();
+            if (year !== 2025) return false;
+
+            const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0);
+            const dayEnd = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59);
+
+            for (const voc of voidPeriods2025) {
+                const vocStart = new Date(2025, voc[0], voc[1], voc[2], voc[3]);
+                const vocEnd = new Date(2025, voc[4], voc[5], voc[6], voc[7]);
+                if ((vocStart >= dayStart && vocStart <= dayEnd) || (vocEnd >= dayStart && vocEnd <= dayEnd) || (vocStart <= dayStart && vocEnd >= dayEnd)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function getVoidStatus(now) {
+            const year = now.getFullYear();
+            if (year !== 2025) return { active: false, until: null };
+
+            for (const voc of voidPeriods2025) {
+                const start = new Date(2025, voc[0], voc[1], voc[2], voc[3]);
+                const end = new Date(2025, voc[4], voc[5], voc[6], voc[7]);
+                if (now >= start && now <= end) {
+                    return { active: true, remaining: end - now };
+                }
+            }
+
+            let nextVoid = null;
+            for (const voc of voidPeriods2025) {
+                const start = new Date(2025, voc[0], voc[1], voc[2], voc[3]);
+                if (start > now && (!nextVoid || start < nextVoid)) {
+                    nextVoid = start;
+                }
+            }
+            return { active: false, until: nextVoid ? nextVoid - now : null };
+        }
+
+        function createMoonSVG(phase, size = 70) {
+            const illumination = phase < 14.77
+                ? phase / 14.77
+                : 1 - (phase - 14.77) / 14.77;
+
+            const r = size / 2 - 2;
+            const cx = size / 2;
+            const cy = size / 2;
+
+            // Calculate shadow ellipse
+            let shadowPath = '';
+            if (phase < 14.77) {
+                // Waxing - shadow on left, shrinking
+                const shadowWidth = r * (1 - illumination * 2);
+                if (illumination < 0.5) {
+                    shadowPath = `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx} ${cy + r} A ${Math.abs(shadowWidth)} ${r} 0 0 ${shadowWidth > 0 ? 0 : 1} ${cx} ${cy - r}`;
+                } else {
+                    shadowPath = `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx} ${cy + r} A ${Math.abs(shadowWidth)} ${r} 0 0 ${shadowWidth > 0 ? 1 : 0} ${cx} ${cy - r}`;
+                }
+            } else {
+                // Waning - shadow on right, growing
+                const shadowWidth = r * ((phase - 14.77) / 14.77 * 2 - 1);
+                if (phase < 22.15) {
+                    shadowPath = `M ${cx} ${cy - r} A ${r} ${r} 0 1 0 ${cx} ${cy + r} A ${Math.abs(shadowWidth)} ${r} 0 0 ${shadowWidth > 0 ? 1 : 0} ${cx} ${cy - r}`;
+                } else {
+                    shadowPath = `M ${cx} ${cy - r} A ${r} ${r} 0 1 0 ${cx} ${cy + r} A ${Math.abs(shadowWidth)} ${r} 0 0 ${shadowWidth > 0 ? 0 : 1} ${cx} ${cy - r}`;
+                }
+            }
+
+            return `
+                <svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
+                    <defs>
+                        <radialGradient id="moonGrad${size}" cx="35%" cy="35%">
+                            <stop offset="0%" stop-color="#fffff8"/>
+                            <stop offset="50%" stop-color="#f0f0e0"/>
+                            <stop offset="100%" stop-color="#d8d8c8"/>
+                        </radialGradient>
+                        <filter id="moonShadow${size}">
+                            <feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="#fffff0" flood-opacity="0.5"/>
+                        </filter>
+                    </defs>
+                    <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#moonGrad${size})" filter="url(#moonShadow${size})"/>
+                    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#c0b890" stroke-width="0.5"/>
+                    ${shadowPath ? `<path d="${shadowPath}" fill="#1a1a2e" opacity="0.95"/>` : ''}
+                    <!-- Crater details -->
+                    <circle cx="${cx - r*0.3}" cy="${cy - r*0.2}" r="${r*0.12}" fill="#d0d0c0" opacity="0.3"/>
+                    <circle cx="${cx + r*0.2}" cy="${cy + r*0.3}" r="${r*0.15}" fill="#d0d0c0" opacity="0.25"/>
+                    <circle cx="${cx - r*0.1}" cy="${cy + r*0.4}" r="${r*0.08}" fill="#d0d0c0" opacity="0.2"/>
+                </svg>
+            `;
+        }
+
+        function formatDuration(ms) {
+            if (!ms || ms < 0) return '0m';
+            const days = Math.floor(ms / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((ms % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const mins = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+            if (days > 0) return `${days}d ${hours}h`;
+            if (hours > 0) return `${hours}h ${mins}m`;
+            return `${mins}m`;
+        }
+
+        function formatShort(ms) {
+            if (!ms || ms < 0) return 'NOW';
+            const days = Math.floor(ms / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((ms % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            if (days > 7) return `${Math.ceil(days / 7)}w`;
+            if (days > 0) return `${days}d`;
+            return `${hours}h`;
+        }
+
+        function updateThreeDayCarousel() {
+            const now = getNow();
+            const yesterday = new Date(now.getTime() - 86400000);
+            const tomorrow = new Date(now.getTime() + 86400000);
+
+            const days = [
+                { date: yesterday, label: 'Yesterday', class: 'yesterday' },
+                { date: now, label: 'Today', class: 'today' },
+                { date: tomorrow, label: 'Tomorrow', class: 'tomorrow' }
+            ];
+
+            const carousel = document.getElementById('three-day-carousel');
+            carousel.innerHTML = days.map(day => {
+                const moonData = getMoonPhaseForDate(day.date);
+                const moonSign = getMoonSignForDate(day.date);
+                const hasVOC = hasVOCOnDate(day.date);
+                const moonSize = day.class === 'today' ? 90 : 70;
+
+                return `
+                    <div class="day-card ${day.class}">
+                        ${hasVOC ? '<div class="voc-warning">!</div>' : ''}
+                        <div class="day-label">${day.label}</div>
+                        <div class="day-date">${day.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
+                        <div class="moon-visual">
+                            ${createMoonSVG(moonData.phase, moonSize)}
+                        </div>
+                        <div class="phase-name">${moonData.phaseName}</div>
+                        <div class="illumination">${moonData.illumination}%</div>
+                        <div class="moon-age">${moonData.age.toFixed(1)} days</div>
+                        <div class="zodiac-badge">
+                            <span class="symbol">${moonSign.symbol}</span>
+                            <span class="name">${moonSign.abbr}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function buildZodiacWheel() {
+            const cx = 150, cy = 150;
+            const moonSign = getMoonSignForDate(getNow());
+            const signIndex = zodiacSigns.findIndex(s => s.symbol === moonSign.symbol);
+
+            // Gear teeth
+            let teethHTML = '';
+            for (let i = 0; i < 48; i++) {
+                const angle = (i * 7.5 - 90) * Math.PI / 180;
+                const x1 = cx + Math.cos(angle) * 138;
+                const y1 = cy + Math.sin(angle) * 138;
+                const x2 = cx + Math.cos(angle) * 145;
+                const y2 = cy + Math.sin(angle) * 145;
+                teethHTML += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--gold-dark)" stroke-width="2"/>`;
+            }
+            document.getElementById('gear-teeth').innerHTML = teethHTML;
+
+            // Zodiac ring
+            let zodiacHTML = '';
+            for (let i = 0; i < 12; i++) {
+                const angle = (i * 30 - 90) * Math.PI / 180;
+                const x = cx + Math.cos(angle) * 112;
+                const y = cy + Math.sin(angle) * 112;
+                const isActive = i === signIndex;
+                const isNext = i === (signIndex + 1) % 12;
+                const isPrev = i === (signIndex + 11) % 12;
+
+                let fill = 'var(--gold-dark)';
+                let size = 16;
+                let filterAttr = '';
+
+                if (isActive) {
+                    fill = 'var(--gold-bright)';
+                    size = 22;
+                    filterAttr = 'filter="url(#strongGlow)"';
+                } else if (isNext || isPrev) {
+                    fill = 'var(--gold)';
+                    size = 18;
+                    filterAttr = 'filter="url(#glow)"';
+                }
+
+                zodiacHTML += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" font-size="${size}" fill="${fill}" ${filterAttr}>${zodiacSigns[i].symbol}</text>`;
+
+                // Divider lines
+                const lineAngle = ((i * 30) - 90 + 15) * Math.PI / 180;
+                zodiacHTML += `<line x1="${cx + Math.cos(lineAngle) * 100}" y1="${cy + Math.sin(lineAngle) * 100}" x2="${cx + Math.cos(lineAngle) * 125}" y2="${cy + Math.sin(lineAngle) * 125}" stroke="var(--gold-dark)" stroke-width="0.5"/>`;
+            }
+            document.getElementById('zodiac-ring').innerHTML = zodiacHTML;
+
+            // Center moon
+            const moonData = getMoonPhaseForDate(getNow());
+            document.getElementById('center-moon').innerHTML = `
+                <foreignObject x="100" y="100" width="100" height="100">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%">
+                        ${createMoonSVG(moonData.phase, 60)}
+                    </div>
+                </foreignObject>
+            `;
+
+            // Moon pointer
+            const pointerAngle = (signIndex * 30 - 90) * Math.PI / 180;
+            const px = cx + Math.cos(pointerAngle) * 85;
+            const py = cy + Math.sin(pointerAngle) * 85;
+            document.getElementById('moon-pointer').innerHTML = `
+                <circle cx="${px}" cy="${py}" r="6" fill="var(--gold-bright)" stroke="var(--gold)" stroke-width="2" filter="url(#strongGlow)"/>
+                <line x1="${cx + Math.cos(pointerAngle) * 70}" y1="${cy + Math.sin(pointerAngle) * 70}" x2="${px}" y2="${py}" stroke="var(--gold)" stroke-width="2" stroke-dasharray="4,2"/>
+            `;
+        }
+
+        function updateMoonDetails() {
+            const now = getNow();
+            const moonData = getMoonPhaseForDate(now);
+            const moonSign = getMoonSignForDate(now);
+            const synodicMonth = 29.530588853;
+            const daysToFull = moonData.phase < 14.77 ? 14.77 - moonData.phase : synodicMonth - moonData.phase + 14.77;
+            const daysToNew = synodicMonth - moonData.phase;
+
+            const nextPhase = moonData.isWaxing ? 'Full' : 'New';
+            const daysToNext = moonData.isWaxing ? daysToFull : daysToNew;
+
+            document.getElementById('moon-details').innerHTML = `
+                <div class="detail-item">
+                    <div class="detail-label">Phase</div>
+                    <div class="detail-value">${moonData.phaseName}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Illumination</div>
+                    <div class="detail-value">${moonData.illumination}%</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Moon Age</div>
+                    <div class="detail-value">${moonData.age.toFixed(1)}d</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Sign</div>
+                    <div class="detail-value">${moonSign.symbol} ${moonSign.name}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Next ${nextPhase}</div>
+                    <div class="detail-value">${Math.floor(daysToNext)}d ${Math.floor((daysToNext % 1) * 24)}h</div>
+                </div>
+            `;
+        }
+
+        function updateVoid() {
+            const status = getVoidStatus(getNow());
+            const banner = document.getElementById('void-banner');
+            const label = document.getElementById('void-label');
+            const time = document.getElementById('void-time');
+
+            if (status.active) {
+                banner.classList.add('active');
+                label.textContent = '⚠ VOID OF COURSE ACTIVE';
+                time.textContent = `Ends in ${formatDuration(status.remaining)}`;
+            } else if (status.until !== null) {
+                banner.classList.remove('active');
+                label.textContent = 'Next Void of Course';
+                time.textContent = `in ${formatDuration(status.until)}`;
+            } else {
+                banner.classList.remove('active');
+                label.textContent = 'Void of Course';
+                time.textContent = 'No data';
+            }
+        }
+
+        function updateLunarMonth() {
+            const now = getNow();
+            const moon = namedMoons.find(m => m.month === now.getMonth()) || { name: 'Moon', emoji: '🌙' };
+            document.getElementById('lunar-month-name').textContent = `${moon.emoji} ${moon.name}`;
+            document.getElementById('lunar-month-sub').textContent = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        }
+
+        function updatePlanets() {
+            document.getElementById('planets-grid').innerHTML = planetaryPositions.map(p =>
+                `<span class="planet-item">
+                    <span class="planet-symbol">${p.symbol}</span>
+                    <span class="planet-sign">${p.abbr}</span>
+                    ${p.retrograde ? '<span class="planet-retrograde">℞</span>' : ''}
+                </span>`
+            ).join('');
+        }
+
+        function updateEvents() {
+            const now = getNow();
+            const processed = [];
+
+            celestialEvents.forEach(event => {
+                if (event.start && event.end) {
+                    const isActive = now >= event.start && now <= event.end;
+                    if (isActive || event.end > now) {
+                        processed.push({ ...event, displayDate: event.peak || event.start, isActive, sortPriority: isActive ? 0 : 1 });
+                    }
+                } else if (event.date) {
+                    const hasEnd = event.end !== undefined;
+                    const isActive = hasEnd && now >= event.date && now <= event.end;
+                    const isUpcoming = event.date > now || (hasEnd && event.end > now);
+                    if (isActive || isUpcoming) {
+                        processed.push({ ...event, displayDate: event.date, isActive, sortPriority: isActive ? 0 : 1 });
+                    }
+                }
+            });
+
+            processed.sort((a, b) => a.sortPriority !== b.sortPriority ? a.sortPriority - b.sortPriority : a.displayDate - b.displayDate);
+            const display = processed.slice(0, 8);
+            document.getElementById('events-count').textContent = `${display.length} events`;
+
+            document.getElementById('events-list').innerHTML = display.length === 0
+                ? '<div style="padding:1rem;text-align:center;color:var(--text-dim)">No upcoming events</div>'
+                : display.map(event => {
+                    let cls = 'event-item', countdown, dateText;
+                    if (event.isActive) {
+                        cls += ' active';
+                        countdown = 'ACTIVE';
+                        dateText = event.peak && event.peak > now ? `Peak: ${event.peak.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : 'Now';
+                    } else {
+                        if (event.caution) cls += ' caution';
+                        countdown = formatShort(event.displayDate - now);
+                        dateText = event.displayDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+                    }
+                    return `<div class="${cls}"><span class="event-glyph">${event.glyph}</span><div class="event-info"><div class="event-name">${event.name}</div><div class="event-date">${dateText}</div></div><span class="event-countdown">${countdown}</span></div>`;
+                }).join('');
+        }
+
+        function init() {
+            generateRays();
+            updateLunarMonth();
+            updateThreeDayCarousel();
+            buildZodiacWheel();
+            updateMoonDetails();
+            updateVoid();
+            updatePlanets();
+            updateEvents();
+
+            setInterval(() => {
+                updateThreeDayCarousel();
+                buildZodiacWheel();
+                updateMoonDetails();
+                updateVoid();
+                updateEvents();
+            }, 60000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
