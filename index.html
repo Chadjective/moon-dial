@@ -521,8 +521,67 @@
 
         .event-item.caution .event-name { color: var(--void-red); }
 
+        /* Daily Reading Panel */
+        .reading-section {
+            padding: 0.8rem 1rem 1.2rem;
+            background: var(--bg-primary);
+            border-top: 1px solid var(--gold-dark);
+        }
+
+        .reading-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 0.5rem;
+            font-family: 'Cinzel', serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+
+        .reading-header .reading-pair {
+            color: var(--gold-bright);
+            font-size: 0.8rem;
+        }
+
+        .reading-body {
+            max-width: 620px;
+            margin: 0 auto;
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 1.05rem;
+            line-height: 1.6;
+            color: var(--text-primary);
+            text-align: center;
+            text-wrap: pretty;
+        }
+
+        .reading-keywords {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.4rem;
+            margin-top: 0.7rem;
+        }
+
+        .reading-keyword {
+            font-family: 'Cinzel', serif;
+            font-size: 0.65rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--gold);
+            border: 1px solid var(--gold-dark);
+            border-radius: 10px;
+            padding: 0.15rem 0.55rem;
+            background: var(--bg-deep);
+        }
+
         @media (max-width: 380px) {
             .day-card { padding: 0.4rem; }
+            .reading-body { font-size: 0.98rem; }
             .moon-visual { width: 55px; height: 55px; }
             .day-card.today .moon-visual { width: 75px; height: 75px; }
             .zodiac-wheel-container { width: 240px; height: 240px; }
@@ -626,8 +685,18 @@
             </div>
             <div class="events-list" id="events-list"></div>
         </section>
+
+        <section class="reading-section" id="reading-section">
+            <div class="reading-header">
+                <span>Reading</span>
+                <span class="reading-pair" id="reading-pair"></span>
+            </div>
+            <div class="reading-body" id="reading-body">Loading reading…</div>
+            <div class="reading-keywords" id="reading-keywords"></div>
+        </section>
     </div>
 
+    <script src="readings.js"></script>
     <script>
         // Generate woodgrain rays
         function generateRays() {
@@ -1092,6 +1161,40 @@
                 }).join('');
         }
 
+        // Index the Fable-authored reading bank by "Phase|Sign" for O(1) lookup.
+        const readingIndex = (() => {
+            const map = {};
+            const bank = (typeof window !== 'undefined' && window.MOON_READINGS) || [];
+            for (const r of bank) map[`${r.phase}|${r.sign}`] = r;
+            return map;
+        })();
+
+        function getReadingFor(phaseName, signName) {
+            return readingIndex[`${phaseName}|${signName}`] || null;
+        }
+
+        function updateReading() {
+            const now = getNow();
+            const moonData = getMoonPhaseForDate(now);
+            const moonSign = getMoonSignForDate(now);
+            const pairEl = document.getElementById('reading-pair');
+            const bodyEl = document.getElementById('reading-body');
+            const kwEl = document.getElementById('reading-keywords');
+            if (!bodyEl) return;
+
+            const entry = getReadingFor(moonData.phaseName, moonSign.name);
+            pairEl.textContent = `${moonData.phaseName} · ${moonSign.symbol} ${moonSign.name}`;
+            if (entry) {
+                bodyEl.textContent = entry.reading;
+                kwEl.innerHTML = (entry.keywords || [])
+                    .map((k) => `<span class="reading-keyword">${k}</span>`)
+                    .join('');
+            } else {
+                bodyEl.textContent = 'The dial turns; no reading is inscribed for this alignment yet.';
+                kwEl.innerHTML = '';
+            }
+        }
+
         function init() {
             generateRays();
             updateLunarMonth();
@@ -1101,6 +1204,7 @@
             updateVoid();
             updatePlanets();
             updateEvents();
+            updateReading();
 
             setInterval(() => {
                 updateThreeDayCarousel();
@@ -1108,6 +1212,7 @@
                 updateMoonDetails();
                 updateVoid();
                 updateEvents();
+                updateReading();
             }, 60000);
         }
 
