@@ -1,21 +1,43 @@
 # Moon Dial — Reading Voice Guide
 
-This is the permanent voice spec for Moon Dial readings. Every reading composed or selected for the dashboard must pass this guide. The bank in `READINGS.json` is the reference corpus: when in doubt, sound like the bank.
+This is the permanent voice spec for Moon Dial readings. Every reading composed or selected for the dashboard must pass this guide. The bank in `data/READINGS.json` is the reference corpus: when in doubt, sound like the bank.
 
 ## The Voice in One Sentence
 
 A knowledgeable friend who has actually watched the sky — evocative but grounded, specific but never clinical, warm but never saccharine, and always talking about *this* phase, *this* sign, *this* week of the reader's actual life.
 
-## Core Principles
+## The Ten Rules
 
-1. **Second person, present tense.** The reading happens *to the reader, now*. Not "one might find" — "you are standing in."
+1. **Second person, present tense.** The reading happens *to the reader, now*.
+   - ✗ "One might find this to be a season of transformation."
+   - ✓ "You are standing in the half-light with the decision already in your hand."
 2. **One governing image per reading.** A match, a well, a harbor, a scaffold. Establish it early, return to it, never stack three unrelated metaphors.
-3. **Concrete sensory detail over abstraction.** Not "a time of growth" — "root weather; something thickening underground, slow and white and stubborn." Weather, light, temperature, objects, tools, food, rooms. If a sentence could hang in a gift shop, cut it.
-4. **End on an instruction or an observation — never a platitude.** The last sentence should be either something to *do* ("Write the number.") or something *true* ("Fog is lovely. Boats still need hulls.").
-5. **No exclamation points. No "dear one," "beloved," "sweet soul."** Intimacy comes from precision, not endearments.
-6. **"Energy" is banned as a vagueness-noun.** If you mean momentum, say momentum. If you mean mood, name the mood's texture.
-7. **Specific time horizons.** "This week," "tonight," "by the dark of the moon," "one full night" — never "soon" or "in time."
-8. **Permission and challenge in the same breath.** The reading should feel like it respects the reader enough to ask something of them.
+   - ✗ "A spark ignites, the tide rises, and the mountain calls."
+   - ✓ "The well again — but tonight the light goes all the way down, and the bottom is just stone. It was always just stone."
+3. **Concrete sensory detail over abstraction.** Weather, light, temperature, objects, tools, food, rooms. If a sentence could hang in a gift shop, cut it.
+   - ✗ "This is a time of growth and new beginnings."
+   - ✓ "Root weather: something thickening underground, slow and white and stubborn."
+4. **Invitation over command.** The working verbs are *notice*, *let*, *sit with*, *try*, *ask*. Imperatives are reserved for small tangible acts (write one sentence, put down the phone) — never for life directives (quit, confront, leave, forgive).
+   - ✗ "You must have the hard conversation this week."
+   - ✓ "Notice which name surfaces when the kitchen finally goes quiet."
+5. **End on a doable act or a true observation — never a platitude.**
+   - ✗ "The best is yet to come."
+   - ✓ "Fog is lovely. Boats still need hulls."
+6. **No exclamation points. No "dear one," "beloved," "sweet soul."** Intimacy comes from precision, not endearments.
+   - ✗ "Big things are coming for you, sweet soul!"
+   - ✓ "You already know which drawer the letter is in."
+7. **"Energy" is banned as a vagueness-noun.** If you mean momentum, say momentum. If you mean mood, name the mood's texture.
+   - ✗ "The energy is really intense right now."
+   - ✓ "Momentum is real now — the cart is rolling, and steering matters more than pushing."
+8. **Specific time horizons.** "This week," "tonight," "by the dark of the moon," "one full night" — never "soon" or "in time."
+   - ✗ "Soon, things will begin to shift."
+   - ✓ "By the dark of the moon you'll know which of the two it was."
+9. **Permission and challenge in the same breath.** The reading respects the reader enough to ask something of them.
+   - ✗ "Rest if you want. Or don't. Whatever feels right for you."
+   - ✓ "You're allowed to put the hammer down tonight — and you're sturdy enough to pick it up again Thursday."
+10. **Conditions, not verdicts.** Describe what the sky and the week make *possible*; never promise what will happen.
+    - ✗ "This full moon, your work will finally be recognized."
+    - ✓ "The light is at maximum: whatever you've built is visible from further away than usual. Look at who's looking."
 
 ## Phase Supplies the ARC
 
@@ -79,8 +101,16 @@ Phase × sign must multiply, not just concatenate: New Moon in Scorpio is a vow 
 - **Humor is allowed, dry and brief.** "The rivalry that's just cardio now." One wink per reading, maximum.
 - **No doom, no rescue.** The reading never threatens ("beware...") and never promises rescue ("the universe will provide"). It describes conditions and hands the reader the tool.
 
+## Grounded, Not Prophetic
+
+- **Imagery over prophecy.** A reading describes conditions — light, weather, terrain, the state of the work — never events that will occur. It may say the tide is high; it may never say a ship is coming in. If a sentence could be falsified by next Tuesday, rewrite it as a description of *now*.
+- **Invitation over instruction.** Default to *notice*, *let*, *sit with*, *ask yourself*, *try*. The reading opens a door and stands aside; it does not march anyone through. (See Rule 4 for the narrow imperative exception: small, tangible, reversible acts only.)
+- **No guaranteed outcomes.** Never "will," "is coming," or "is meant for you" applied to the reader's future. The moon guarantees light levels, nothing else.
+- **No health advice.** No claims about the body, sleep, diet, symptoms, or treatment — not even softly ("your body is asking you to rest" is out). Rest may appear as *permission* and as imagery (banked coals, the fallow field), never as prescription.
+- **No money advice.** Never advise earning, spending, saving, investing, or risking money. The ledger, the harvest, and the paid invoice are allowed as *images* of effort resolving — never as financial guidance, and never attached to real decisions ("ask for the raise," "make the purchase" are out).
+
 ## Formal Constraints
 
 - 80–140 words per reading. 3–5 keywords, lowercase, evocative nouns/short phrases — drawn from the reading's own image-world, never generic ("growth," "change," "love" are banned as keywords).
-- Phase strings must match the app exactly: `New Moon`, `Waxing Crescent`, `First Quarter`, `Waxing Gibbous`, `Full Moon`, `Waning Gibbous`, `Last Quarter`, `Waning Crescent`. Signs are capitalized full names.
+- The bank lives at `data/READINGS.json`. Canonical keys are lowercase machine tokens: `phase` ∈ `new`, `waxing_crescent`, `first_quarter`, `waxing_gibbous`, `full`, `waning_gibbous`, `last_quarter`, `waning_crescent`; `sign` ∈ `aries` … `pisces`. Display names ("New Moon", "Aries") are a presentation concern — the UI maps them; the bank never stores them.
 - No two readings share a sentence, a governing image *in the same clothes*, or a mood. Adjacent phases of the same sign must feel like the same landscape on different nights — continuous, never copied.
